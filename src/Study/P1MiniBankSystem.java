@@ -22,6 +22,8 @@ class Bank extends JFrame {
 
     public Bank() {
 
+        super("MINI Bank System");
+
         Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
 
         createButton= new JButton("1. 계좌생성");
@@ -34,7 +36,6 @@ class Bank extends JFrame {
 
 
         createButton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        createButton.addActionListener(dispose(new CreateWindow(););)
         depositButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         withdrawButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         listButton.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -59,24 +60,13 @@ class Bank extends JFrame {
 
        new Thread(()-> dateThread()).start();
 
-        this.setTitle("미니 은행 시스템");
+
         this.setFont(font);
         this.setBounds(300,300,400,400);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setVisible(true);
 
 
-
-    }
-    public class CreateWindow extends JFrame {
-        JLabel createLabel;
-        JFrame agreementWindow;
-        JPanel agreementPanel;
-        JButton agreementButton;
-        JButton disagreementButton;
-        public void agreementWindow {
-
-        }
 
     }
 
