@@ -2,8 +2,6 @@ package Study;
 
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 class Bank extends JFrame {
     JWindow titleWindow; //미니은행시스템
@@ -19,21 +17,30 @@ class Bank extends JFrame {
    JFrame withdrawWindow;
    JFrame listWindow;
 
+        private void confirmCA {
+            String[] options = {"동의", "동의하지않음"};
 
-    public Bank() {
-
-     class CreateWindow extends JFrame {
-        JLabel createLabel;
-        JFrame agreementWindow;
-        JPanel agreementPanel;
-        JButton agreementButton;
-        JButton disagreementButton;
-        void agreementWindow () {
+            int choice = JOptionPane.showOptionDialog(null, "처음화면으로 돌아갑니다.", "계좌생성", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+            System.out.println(choice);
 
         }
 
-    }
+    public Bank() {
+
+
+
+
+
         Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
+
+        class CreateWindow extends JFrame {
+            JLabel createLabel;
+            JFrame agreementWindow;
+
+
+
+
+        }
 
 
 
@@ -54,7 +61,8 @@ class Bank extends JFrame {
             throw new RuntimeException(e);
         }
     }
-}
+
+    }
 
 public class P1MiniBankSystem  {
     public static void main(String[] args) {
