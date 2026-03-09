@@ -5,7 +5,6 @@ import java.awt.*;
 import java.util.*;
 
 class Bank extends JFrame {
-    JWindow titleWindow; //미니은행시스템
    JPanel buttonPanel; //각종 버튼 패널
     JButton createButton;
     JButton depositButton;
@@ -13,7 +12,6 @@ class Bank extends JFrame {
     JButton listButton;
     JLabel dateLabel;
     JPanel datePanel;
-    JButton storeButton;
     Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
 
     //===========================================================
