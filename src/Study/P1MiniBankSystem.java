@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 class Bank extends JFrame {
-    JWindow titleWindow; //미니은행시스템
+
    JPanel buttonPanel; //각종 버튼 패널
     JButton createButton;
     JButton depositButton;
@@ -14,10 +14,6 @@ class Bank extends JFrame {
     JButton listButton;
     JLabel dateLabel;
     JPanel datePanel;
-    JFrame createWindow;
-   JFrame depositWindow;
-   JFrame withdrawWindow;
-   JFrame listWindow;
 
 
     public Bank() {
