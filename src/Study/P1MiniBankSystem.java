@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 class Bank extends JFrame {
-    JWindow titleWindow; //미니은행시스템
+
    JPanel buttonPanel; //각종 버튼 패널
     JButton createButton;
     JButton depositButton;
@@ -14,10 +14,11 @@ class Bank extends JFrame {
     JButton listButton;
     JLabel dateLabel;
     JPanel datePanel;
-    JFrame createWindow;
-   JFrame depositWindow;
-   JFrame withdrawWindow;
-   JFrame listWindow;
+
+    class checkList extends JFrame {
+
+        public JFrame frame;
+    }
 
 
     public Bank() {
@@ -58,8 +59,6 @@ class Bank extends JFrame {
        this.add(buttonPanel, BorderLayout.CENTER);
        this.add(datePanel, BorderLayout.SOUTH);
 
-       new Thread(()-> dateThread()).start();
-
 
         this.setFont(font);
         this.setBounds(300,300,400,400);
@@ -70,23 +69,7 @@ class Bank extends JFrame {
 
     }
 
-    void dateThread() {
-        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy년 MM월 dd일 (E) HH:mm:ss");
-        while (true){
-            threadSleep(1000);
-            LocalDateTime now = LocalDateTime.now();
-            dateLabel.setText(now.format(dtf));
 
-        }
-    }
-
-    void threadSleep(int ms){
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-    }
 }
 
 public class P1MiniBankSystem  {
