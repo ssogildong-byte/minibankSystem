@@ -17,7 +17,10 @@ class Bank extends JFrame {
 
     class checkList extends JFrame {
 
-        public JFrame frame;
+        public List
+        {
+
+        }
     }
 
 
