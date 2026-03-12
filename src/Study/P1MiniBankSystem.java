@@ -133,22 +133,48 @@ class Bank extends JFrame {
 
     private AccountCSVRepository repository = new AccountCSVRepository();
 
-    //=============================계좌 생성 클래스 ============================
-    class CreateWindow extends JFrame {
+    //=============================계좌 확인 클래스 ============================
+    class accountList extends JFrame {
 
-        JTextField namefield = new JTextField(10);
+
         JLabel nameLabel = new JLabel("이름 : ");
-        JTextField balancefield = new JTextField(10);
-        JLabel balanceLabel = new JLabel("초기입금액 : ");
-        JLabel accountLabel = new JLabel("생성된 계좌번호 :");
+        JLabel balanceLabel = new JLabel("현재입금액 : ");
+        JLabel accountLabel = new JLabel("계좌번호 :");
         JLabel pwLabel = new JLabel("비밀번호 :");
-        JTextField pwfield = new JTextField("minibank");
         JPanel accountPanel = new JPanel();
-        JButton confirmBtn = new JButton("계좌 생성 완료");
-        //=============================계좌 생성 전 동의 팝업 ============================
-        private boolean confirmCA(){
+        JPanel listPanel = new JPanel();
+        JButton confirmBtn = new JButton("확인 완료");
+        JTextField nameField = new JTextField();
+        JTextField passwordField = new JTextField();
 
-            String[] options = {"동의", "동의하지않음"};
+        Object[] message = {
+                "이름 :", nameField,
+                "\n비밀번호 : ", passwordField
+        };
+
+        int option = JOptionPane.showConfirmDialog(this, message,"로그인",JOptionPane.OK_CANCEL_OPTION);
+        if (option == JOptionPane.OK_OPTION) {
+            String inputName = nameField.getText().trim();
+            String inputPassword = new String(passwordField.getPassword()).trim();
+
+            if (inputName.isEmpty() || inputPassword.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "이름과 비밀번호를 모두 입력하세요.");
+                return;
+            }
+
+            List<Account> matchedAccounts = new ArrayList<>();
+
+            for (Account acc : accountMap.values()) {
+                if (acc.getName().equals(inputName) && acc.getPassword().equals(inputPassword)) {matchedAccounts.add(acc);}
+            }
+            if (matchedAccounts.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "일치하는 계좌가 없습니다.");
+            }else{new AccountListWindow(matchedAccounts);
+            }
+        }
+
+        //=============================계좌 확인 전 정보 확인 팝업 ============================
+        private boolean confirmInfo(){
 
             int choice = JOptionPane.showOptionDialog(
                     this,
@@ -159,68 +185,29 @@ class Bank extends JFrame {
             }
         }
         //=============================계좌 생성 윈도우 ============================
-            public  CreateWindow() {
-                super("계좌생성");
+            public  accountList() {
+                super("계좌확인");
 
 
-                if (!confirmCA()){
-                    dispose(); //전 윈도우로 돌아가기 false를 선택 했을 때
+                if (!confirmInfo()){
+                    dispose();
                     return;
                 }
-                String createdAC = generateAccountNumber();
-                JLabel fullAcount = new JLabel();
-                fullAcount.setText(createdAC);
+
+
 
                 // ===============================텍스트를 받는 액션 생성===================================
-                confirmBtn.addActionListener(e -> {
-
-                    String name = namefield.getText().trim();
-                    if(name.isEmpty()){
-                    JOptionPane.showMessageDialog(this, "이름을 입력하세요","이름 오류",JOptionPane.ERROR_MESSAGE);
-
-                    return; }
-
-                    String password = pwfield.getText().trim();
-                    if(password.isEmpty()){
-                        JOptionPane.showMessageDialog(this, "비밀번호를 입력하세요", "비밀번호 오류", JOptionPane.ERROR_MESSAGE);
-                        return;}
-                    else if (password.equals("minibank")){
-                        JOptionPane.showMessageDialog(this, "초기비밀번호와 동일합니다.\n 비밀번호를 변경하십시오.","비밀번호 오류", JOptionPane.ERROR_MESSAGE);
-                        return;}
-                    else { }
-
-
-                    try{
-                        int balance = Integer.parseInt(balancefield.getText());
-                        if(balance < 0){
-                            JOptionPane.showMessageDialog(this, "초기입금액은 0원 이상이어야 합니다.", "입력오류", JOptionPane.ERROR_MESSAGE);
-                            return;
-                        }
-
-                        Account newAccount = new Account(name, password, balance, createdAC);
-                        accountMap.put(createdAC, newAccount); // 맵에 넣어놓기
-                        repository.save(accountMap); // 파일에 저장
-                        sequence++;
-                        JOptionPane.showMessageDialog(this,name+"님의 계좌가 생성되었습니다!","계좌생성 성공!" ,JOptionPane.INFORMATION_MESSAGE);
-                        dispose();}
-                catch(NumberFormatException ex){
-                    JOptionPane.showMessageDialog(this, "입금액을 입력해주세요.", "입력 오류",JOptionPane.ERROR_MESSAGE);
-                }
-                });
+                confirmBtn.addActionListener(e -> dispose());
 
                 // ===============================윈도우 패널 및 레이아웃 생성===================================
 
-                accountPanel.setLayout(new GridLayout(4,2));
+                accountPanel.setLayout(new GridLayout(1,3));
 
                 accountPanel.add(nameLabel);
-                accountPanel.add(namefield);
-                accountPanel.add(pwLabel);
-                accountPanel.add(pwfield);
                 accountPanel.add(balanceLabel);
-                accountPanel.add(balancefield);
                 accountPanel.add(accountLabel);
-                accountPanel.add(fullAcount);
-                this.add(accountPanel, BorderLayout.CENTER);
+                this.add(accountPanel, BorderLayout.NORTH);
+                this.add(listPanel, BorderLayout.CENTER);
 
                 buttonPanel= new JPanel();
                 buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
@@ -262,9 +249,9 @@ class Bank extends JFrame {
 
         buttonPanel.add(Box.createVerticalStrut(100));
         buttonPanel.add(createButton);
-        createButton.addActionListener((e)-> new CreateWindow());
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(listButton);
+        listButton.addActionListener(e -> new accountList());
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(depositButton);
         buttonPanel.add(Box.createVerticalStrut(10));
