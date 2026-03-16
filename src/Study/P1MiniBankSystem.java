@@ -16,10 +16,12 @@ class Account {
     private int balance;
     private String accountNumber;
     private String password;
+    private int birth;
 
-    public Account(String name, String password, int balance, String accountNumber) {
+    public Account(String name, String password, int birth ,int balance, String accountNumber) {
         this.name = name;
         this.password = password;
+        this.birth = birth;
         this.balance = balance;
         this.accountNumber = accountNumber;
     }
@@ -30,6 +32,7 @@ class Account {
     public String getName() {
         return name;
     }
+    public int getBirth() {return birth;}
     public int getBalance() {
         return balance;
     }
@@ -51,13 +54,13 @@ class AccountCSVRepository {
         try(
             BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
 
-    writer.write("name,password,balance,accountNumber");
+    writer.write("name,password,birth,balance,accountNumber");
     writer.newLine();
 
 for(Account acc : accountMap.values())
             {
                     writer.write(
-                            acc.getName() + "," + acc.getPassword() + "," + acc.getBalance() + "," + acc.getAccountNumber()
+                            acc.getName() + "," + acc.getPassword() + ","+acc.getBirth()+"," + acc.getBalance() + "," + acc.getAccountNumber()
                     );
                     writer.newLine();
 
@@ -81,9 +84,10 @@ public Map<String, Account> load() {
 
                 String name = fields[0].trim();
                 String password = fields[1].trim();
-                int balance = Integer.parseInt(fields[2].trim());
-                String accountNumber = fields[3].trim();
-                Account acc = new Account(name, password, balance, accountNumber);
+                int birth = Integer.parseInt(fields[2].trim());
+                int balance = Integer.parseInt(fields[3].trim());
+                String accountNumber = fields[4].trim();
+                Account acc = new Account(name, password, birth, balance, accountNumber);
                 accountMap.put(accountNumber, acc);
             }
         } catch (FileNotFoundException e) {
@@ -131,96 +135,51 @@ class Bank extends JFrame {
 
 
 
-    private AccountCSVRepository repository = new AccountCSVRepository();
+    private AccountCSVRepository repository = new AccountCSVRepository(); //데이터베이스 역할을 함. 프로그램이 꺼져도 계좌 정보가 사라지지 않게 파일에 저장하고, 불러오는 역할.
 
     //=============================계좌 확인 클래스 ============================
     class accountList extends JFrame {
 
 
-        JLabel nameLabel = new JLabel("이름 : ");
-        JLabel balanceLabel = new JLabel("현재입금액 : ");
-        JLabel accountLabel = new JLabel("계좌번호 :");
-        JLabel pwLabel = new JLabel("비밀번호 :");
         JPanel accountPanel = new JPanel();
-        JPanel listPanel = new JPanel();
+
+        //=======================리스트 노출 윈도우======================
+        public accountList(List<Account> matchedAccounts) {
+            super("계좌 목록");
+
+            Font font = new Font(Font.SANS_SERIF, Font.BOLD, 20);
+            this.accountPanel.add(Box.createVerticalStrut(10));
+
+            String[] columnNames = {"이름", "계좌번호", "잔액"};
+            Object[][] data = new Object[matchedAccounts.size()][3];
+
+            for (int i = 0; i < matchedAccounts.size(); i++) {
+                Account acc = matchedAccounts.get(i);
+                data[i][0] = acc.getName();
+                data[i][1] = acc.getAccountNumber();
+                data[i][2] = acc.getBalance() + "원";
+            }
+
+            JTable table = new JTable(data, columnNames);
+            table.setFillsViewportHeight(true); //테이블이 패널을 꽉 채우도록
+            JScrollPane scrollPane = new JScrollPane(table);
         JButton confirmBtn = new JButton("확인 완료");
-        JTextField nameField = new JTextField();
-        JTextField passwordField = new JTextField();
+        confirmBtn.addActionListener(e->dispose());
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.add(confirmBtn);
+        FlowLayout flowLayout = new FlowLayout();
+        flowLayout.setAlignment(FlowLayout.RIGHT);
+        buttonPanel.setLayout(flowLayout);
 
-        Object[] message = {
-                "이름 :", nameField,
-                "\n비밀번호 : ", passwordField
-        };
+            add(accountPanel, BorderLayout.NORTH);
+            add(scrollPane, BorderLayout.CENTER);
+            add(buttonPanel, BorderLayout.SOUTH);
 
-        int option = JOptionPane.showConfirmDialog(this, message,"로그인",JOptionPane.OK_CANCEL_OPTION);
-        if (option == JOptionPane.OK_OPTION) {
-            String inputName = nameField.getText().trim();
-            String inputPassword = new String(passwordField.getPassword()).trim();
+            setVisible(true);
 
-            if (inputName.isEmpty() || inputPassword.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "이름과 비밀번호를 모두 입력하세요.");
-                return;
-            }
 
-            List<Account> matchedAccounts = new ArrayList<>();
 
-            for (Account acc : accountMap.values()) {
-                if (acc.getName().equals(inputName) && acc.getPassword().equals(inputPassword)) {matchedAccounts.add(acc);}
-            }
-            if (matchedAccounts.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "일치하는 계좌가 없습니다.");
-            }else{new AccountListWindow(matchedAccounts);
-            }
         }
-
-        //=============================계좌 확인 전 정보 확인 팝업 ============================
-        private boolean confirmInfo(){
-
-            int choice = JOptionPane.showOptionDialog(
-                    this,
-                    "계좌를 생성하시겠습니까?", "계좌생성", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-            if(choice == 0){ return true;  }
-            else {
-                return false;
-            }
-        }
-        //=============================계좌 생성 윈도우 ============================
-            public  accountList() {
-                super("계좌확인");
-
-
-                if (!confirmInfo()){
-                    dispose();
-                    return;
-                }
-
-
-
-                // ===============================텍스트를 받는 액션 생성===================================
-                confirmBtn.addActionListener(e -> dispose());
-
-                // ===============================윈도우 패널 및 레이아웃 생성===================================
-
-                accountPanel.setLayout(new GridLayout(1,3));
-
-                accountPanel.add(nameLabel);
-                accountPanel.add(balanceLabel);
-                accountPanel.add(accountLabel);
-                this.add(accountPanel, BorderLayout.NORTH);
-                this.add(listPanel, BorderLayout.CENTER);
-
-                buttonPanel= new JPanel();
-                buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-                buttonPanel.add(confirmBtn);
-                this.add(buttonPanel, BorderLayout.SOUTH);
-
-                this.setFont(font);
-                this.setBounds(300,300,300,300);
-                this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                this.setVisible(true);
-
-            }
-            
     }
 
     public Bank() {
@@ -251,7 +210,40 @@ class Bank extends JFrame {
         buttonPanel.add(createButton);
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(listButton);
-        listButton.addActionListener(e -> new accountList());
+        listButton.addActionListener(e -> {
+            JTextField nameField = new JTextField();
+            JPasswordField passwordField = new JPasswordField();
+
+                Object[] message = {
+                        "이름 :", nameField,
+                        "\n비밀번호 : ", passwordField
+                };
+
+            int option = JOptionPane.showConfirmDialog(null, message, "로그인", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION) {
+                String inputName = nameField.getText().trim();
+                String inputPassword = new String(passwordField.getPassword()).trim();
+                List<Account> matchedAccounts = new ArrayList<>();
+
+                if (inputName.isEmpty() || inputPassword.isEmpty()) {
+                    JOptionPane.showMessageDialog(null, "이름과 비밀번호를 모두 입력하세요.");
+                    return;
+                }
+                for (Account acc : accountMap.values()) {
+                    if (acc.getName().equals(inputName) && acc.getPassword().equals(inputPassword)) {
+                        matchedAccounts.add(acc);
+                    }
+                }
+
+                if (matchedAccounts.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "일치하는 계좌가 없습니다.");
+                } else {
+                    new accountList(matchedAccounts);
+                }
+
+
+            }});
+
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(depositButton);
         buttonPanel.add(Box.createVerticalStrut(10));
