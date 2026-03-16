@@ -3,8 +3,11 @@ package Study;
 import javax.swing.*;
 import java.awt.*;
 import java.io.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.List;
 
@@ -14,12 +17,14 @@ class Account {
 
     private String name;
     private int balance;
+    private int birth;
     private String accountNumber;
     private String password;
 
-    public Account(String name, String password, int balance, String accountNumber) {
+    public Account(String name, String password, int birth, int balance, String accountNumber) {
         this.name = name;
         this.password = password;
+        this.birth = birth;
         this.balance = balance;
         this.accountNumber = accountNumber;
     }
@@ -29,6 +34,9 @@ class Account {
     }
     public String getName() {
         return name;
+    }
+    public int getBirth() {
+        return birth;
     }
     public int getBalance() {
         return balance;
@@ -51,13 +59,13 @@ class AccountCSVRepository {
         try(
             BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
 
-    writer.write("name,password,balance,accountNumber");
+    writer.write("name,password,birth,balance,accountNumber");
     writer.newLine();
 
 for(Account acc : accountMap.values())
             {
                     writer.write(
-                            acc.getName() + "," + acc.getPassword() + "," + acc.getBalance() + "," + acc.getAccountNumber()
+                            acc.getName() + "," + acc.getPassword() + ","+acc.getBirth()+"," + acc.getBalance() + "," + acc.getAccountNumber()
                     );
                     writer.newLine();
 
@@ -81,9 +89,10 @@ public Map<String, Account> load() {
 
                 String name = fields[0].trim();
                 String password = fields[1].trim();
-                int balance = Integer.parseInt(fields[2].trim());
-                String accountNumber = fields[3].trim();
-                Account acc = new Account(name, password, balance, accountNumber);
+                int birth = Integer.parseInt(fields[2].trim());
+                int balance = Integer.parseInt(fields[3].trim());
+                String accountNumber = fields[4].trim();
+                Account acc = new Account(name, password,birth,balance, accountNumber);
                 accountMap.put(accountNumber, acc);
             }
         } catch (FileNotFoundException e) {
@@ -106,6 +115,8 @@ class Bank extends JFrame {
     JButton depositButton;
     JButton withdrawButton;
     JButton listButton;
+    JButton pwdButton;
+    JPanel optionPanel;
     JLabel dateLabel;
     JPanel datePanel;
 
@@ -139,6 +150,9 @@ class Bank extends JFrame {
         JTextField namefield = new JTextField(10);
         JLabel nameLabel = new JLabel("이름 : ");
         JTextField balancefield = new JTextField(10);
+        JLabel birthLabel = new JLabel("생년월일 : ");
+        JTextField birthfield = new JTextField(
+                ("yyyymmdd 형식으로 입력하시오"));
         JLabel balanceLabel = new JLabel("초기입금액 : ");
         JLabel accountLabel = new JLabel("생성된 계좌번호 :");
         JLabel pwLabel = new JLabel("비밀번호 :");
@@ -189,15 +203,46 @@ class Bank extends JFrame {
                         return;}
                     else { }
 
+                    int birth = 0;
+                    String birthInput = birthfield.getText().trim();
+                    if (birthInput.isEmpty()){
+                        JOptionPane.showMessageDialog(this, "생년월일을 입력하여 주십시오", "입력오류", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }else if (birthInput.length() != 8){
+                        JOptionPane.showMessageDialog(this, "생년월일 8자리를 입력해주세요. \n(예:19990101)","입력오류", JOptionPane.ERROR_MESSAGE);
+                    return;}
+
+                    try{
+                        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("uuuuMMdd").withResolverStyle(ResolverStyle.STRICT);
+                        LocalDate.parse(birthInput, dtf);
+
+                    Integer birthCheck = Integer.parseInt(birthfield.getText().trim());
+                    if (LocalDate.parse(birthInput, dtf).isAfter(LocalDate.now())) {
+                        JOptionPane.showMessageDialog(this, "미래 날짜는 입력할 수 없습니다.", "입력오류", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                        if(birthCheck < 1){
+                            JOptionPane.showMessageDialog(this, "정확한 생년월일 8자리를 입력하여 주십시오.\n(예 : 19990101)", "입력오류", JOptionPane.ERROR_MESSAGE);
+                            return;
+                        }
+                    }catch(DateTimeParseException ex){
+                        JOptionPane.showMessageDialog(this,"유효하지 않은 날짜입니다. 다시 확인해주세요.", "입력오류", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+                    catch(NumberFormatException ex){
+                        JOptionPane.showMessageDialog(this, "숫자만 입력 가능합니다.", "입력 오류", JOptionPane.ERROR_MESSAGE);
+                    return;
+                    }
+
 
                     try{
                         int balance = Integer.parseInt(balancefield.getText());
-                        if(balance < 0){
+                        if(balance < 1 ){
                             JOptionPane.showMessageDialog(this, "초기입금액은 0원 이상이어야 합니다.", "입력오류", JOptionPane.ERROR_MESSAGE);
                             return;
                         }
 
-                        Account newAccount = new Account(name, password, balance, createdAC);
+                        Account newAccount = new Account(name, password, birth, balance, createdAC);
                         accountMap.put(createdAC, newAccount); // 맵에 넣어놓기
                         repository.save(accountMap); // 파일에 저장
                         sequence++;
@@ -210,12 +255,14 @@ class Bank extends JFrame {
 
                 // ===============================윈도우 패널 및 레이아웃 생성===================================
 
-                accountPanel.setLayout(new GridLayout(4,2));
+                accountPanel.setLayout(new GridLayout(5,2));
 
                 accountPanel.add(nameLabel);
                 accountPanel.add(namefield);
                 accountPanel.add(pwLabel);
                 accountPanel.add(pwfield);
+                accountPanel.add(birthLabel);
+                accountPanel.add(birthfield);
                 accountPanel.add(balanceLabel);
                 accountPanel.add(balancefield);
                 accountPanel.add(accountLabel);
@@ -228,7 +275,7 @@ class Bank extends JFrame {
                 this.add(buttonPanel, BorderLayout.SOUTH);
 
                 this.setFont(font);
-                this.setBounds(300,300,300,300);
+                this.setBounds(300,300,400,400);
                 this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
                 this.setVisible(true);
 
@@ -249,11 +296,10 @@ class Bank extends JFrame {
         depositButton= new JButton("3. 입금");
         withdrawButton= new JButton("4. 출금");
         listButton=new JButton("2. 계좌목록");
+        pwdButton=new JButton("비밀번호 찾기");
+
 
         buttonPanel= new JPanel();
-        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-
-
         createButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         depositButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         withdrawButton.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -274,7 +320,11 @@ class Bank extends JFrame {
         datePanel= new JPanel(new FlowLayout(FlowLayout.RIGHT));
         datePanel.add(dateLabel);
 
+        optionPanel= new JPanel();
+        optionPanel.setLayout(new FlowLayout(FlowLayout.RIGHT));
+        optionPanel.add(pwdButton);
 
+        this.add(optionPanel, BorderLayout.NORTH);
         this.add(buttonPanel, BorderLayout.CENTER);
         this.add(datePanel, BorderLayout.SOUTH);
         
