@@ -300,13 +300,15 @@ class Bank extends JFrame {
 
 
         buttonPanel= new JPanel();
+        buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
+
         createButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         depositButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         withdrawButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         listButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 
 
-        buttonPanel.add(Box.createVerticalStrut(100));
+        buttonPanel.add(Box.createVerticalStrut(80));
         buttonPanel.add(createButton);
         createButton.addActionListener((e)-> new CreateWindow());
         buttonPanel.add(Box.createVerticalStrut(10));
