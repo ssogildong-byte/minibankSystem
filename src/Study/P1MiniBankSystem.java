@@ -19,13 +19,15 @@ class Account {
     private int balance;
     private int birth;
     private String accountNumber;
+    private int accountPwd;
     private String password;
 
-    public Account(String name, String password, int birth, int balance, String accountNumber) {
+    public Account(String name, String password, int birth, int balance, int accountPwd, String accountNumber) {
         this.name = name;
         this.password = password;
         this.birth = birth;
         this.balance = balance;
+        this.accountPwd = accountPwd;
         this.accountNumber = accountNumber;
     }
 
@@ -40,6 +42,9 @@ class Account {
     }
     public int getBalance() {
         return balance;
+    }
+    public int getAccountPwd() {
+        return accountPwd;
     }
     public String getAccountNumber() {
         return accountNumber;
@@ -59,13 +64,13 @@ class AccountCSVRepository {
         try(
             BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
 
-    writer.write("name,password,birth,balance,accountNumber");
+    writer.write("name,password,birth,balance,accountPwd,accountNumber");
     writer.newLine();
 
 for(Account acc : accountMap.values())
             {
                     writer.write(
-                            acc.getName() + "," + acc.getPassword() + ","+acc.getBirth()+"," + acc.getBalance() + "," + acc.getAccountNumber()
+                            acc.getName() + "," + acc.getPassword() + ","+acc.getBirth()+"," + acc.getBalance() + "," +acc.getAccountPwd()+","+ acc.getAccountNumber()
                     );
                     writer.newLine();
 
@@ -91,8 +96,9 @@ public Map<String, Account> load() {
                 String password = fields[1].trim();
                 int birth = Integer.parseInt(fields[2].trim());
                 int balance = Integer.parseInt(fields[3].trim());
+                int accountPwd = Integer.parseInt(fields[4].trim());
                 String accountNumber = fields[4].trim();
-                Account acc = new Account(name, password,birth,balance, accountNumber);
+                Account acc = new Account(name, password,birth,balance, accountPwd, accountNumber);
                 accountMap.put(accountNumber, acc);
             }
         } catch (FileNotFoundException e) {
@@ -144,143 +150,158 @@ class Bank extends JFrame {
 
     private AccountCSVRepository repository = new AccountCSVRepository();
 
-    //=============================계좌 생성 클래스 ============================
-    class CreateWindow extends JFrame {
 
-        JTextField namefield = new JTextField(10);
-        JLabel nameLabel = new JLabel("이름 : ");
-        JTextField balancefield = new JTextField(10);
-        JLabel birthLabel = new JLabel("생년월일 : ");
-        JTextField birthfield = new JTextField(
-                ("yyyymmdd 형식으로 입력하시오"));
-        JLabel balanceLabel = new JLabel("초기입금액 : ");
-        JLabel accountLabel = new JLabel("생성된 계좌번호 :");
-        JLabel pwLabel = new JLabel("비밀번호 :");
-        JTextField pwfield = new JTextField("minibank");
-        JPanel accountPanel = new JPanel();
-        JButton confirmBtn = new JButton("계좌 생성 완료");
-        //=============================계좌 생성 전 동의 팝업 ============================
-        private boolean confirmCA(){
+    private void openDepositWindow() {
+        String inputName = JOptionPane.showInputDialog(this, "성함을 입력하세요 :");
+        if (inputName == null || inputName.trim().isEmpty()) return;
 
-            String[] options = {"동의", "동의하지않음"};
-
-            int choice = JOptionPane.showOptionDialog(
-                    this,
-                    "계좌를 생성하시겠습니까?", "계좌생성", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-            if(choice == 0){ return true;  }
-            else {
-                return false;
+        List<Account> userAccounts = new ArrayList<>();
+        for(Account acc : accountMap.values()){
+            if (acc.getName().equals(inputName.trim())){
+                userAccounts.add(acc);
             }
         }
-        //=============================계좌 생성 윈도우 ============================
-            public  CreateWindow() {
-                super("계좌생성");
+        if(userAccounts.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "등록된 계좌가 없습니다.");
+            return;
+        }
 
+        Account selectedAccount = null;
+        if (userAccounts.size() > 1) {
+            String[] accountNumbers = userAccounts.stream()
+                    .map(Account::getAccountNumber)
+                    .toArray(String[]::new);
 
-                if (!confirmCA()){
-                    dispose(); //전 윈도우로 돌아가기 false를 선택 했을 때
-                    return;
+            String selectedNo = (String) JOptionPane.showInputDialog(this,
+                    inputName + "님, 입금할 계좌를 선택하세요 :","계좌선택",JOptionPane.QUESTION_MESSAGE, null,
+                    accountNumbers,
+                    accountNumbers[0]);
+            if (selectedNo == null || selectedNo.trim().isEmpty()) return;
+
+            for(Account acc : userAccounts){
+                if (acc.getAccountNumber().equals(selectedNo)){
+                    selectedAccount = acc;
+                    break;
                 }
-                String createdAC = generateAccountNumber();
-                JLabel fullAcount = new JLabel();
-                fullAcount.setText(createdAC);
-
-                // ===============================텍스트를 받는 액션 생성===================================
-                confirmBtn.addActionListener(e -> {
-
-                    String name = namefield.getText().trim();
-                    if(name.isEmpty()){
-                    JOptionPane.showMessageDialog(this, "이름을 입력하세요","이름 오류",JOptionPane.ERROR_MESSAGE);
-
-                    return; }
-
-                    String password = pwfield.getText().trim();
-                    if(password.isEmpty()){
-                        JOptionPane.showMessageDialog(this, "비밀번호를 입력하세요", "비밀번호 오류", JOptionPane.ERROR_MESSAGE);
-                        return;}
-                    else if (password.equals("minibank")){
-                        JOptionPane.showMessageDialog(this, "초기비밀번호와 동일합니다.\n 비밀번호를 변경하십시오.","비밀번호 오류", JOptionPane.ERROR_MESSAGE);
-                        return;}
-                    else { }
-
-                    int birth = 0;
-                    String birthInput = birthfield.getText().trim();
-                    if (birthInput.isEmpty()){
-                        JOptionPane.showMessageDialog(this, "생년월일을 입력하여 주십시오", "입력오류", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }else if (birthInput.length() != 8){
-                        JOptionPane.showMessageDialog(this, "생년월일 8자리를 입력해주세요. \n(예:19990101)","입력오류", JOptionPane.ERROR_MESSAGE);
-                    return;}
-
-                    try{
-                        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("uuuuMMdd").withResolverStyle(ResolverStyle.STRICT);
-                        LocalDate.parse(birthInput, dtf);
-
-                    Integer birthCheck = Integer.parseInt(birthfield.getText().trim());
-                    if (LocalDate.parse(birthInput, dtf).isAfter(LocalDate.now())) {
-                        JOptionPane.showMessageDialog(this, "미래 날짜는 입력할 수 없습니다.", "입력오류", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                        if(birthCheck < 1){
-                            JOptionPane.showMessageDialog(this, "정확한 생년월일 8자리를 입력하여 주십시오.\n(예 : 19990101)", "입력오류", JOptionPane.ERROR_MESSAGE);
-                            return;
-                        }
-                    }catch(DateTimeParseException ex){
-                        JOptionPane.showMessageDialog(this,"유효하지 않은 날짜입니다. 다시 확인해주세요.", "입력오류", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                    catch(NumberFormatException ex){
-                        JOptionPane.showMessageDialog(this, "숫자만 입력 가능합니다.", "입력 오류", JOptionPane.ERROR_MESSAGE);
-                    return;
-                    }
-
-
-                    try{
-                        int balance = Integer.parseInt(balancefield.getText());
-                        if(balance < 1 ){
-                            JOptionPane.showMessageDialog(this, "초기입금액은 0원 이상이어야 합니다.", "입력오류", JOptionPane.ERROR_MESSAGE);
-                            return;
-                        }
-
-                        Account newAccount = new Account(name, password, birth, balance, createdAC);
-                        accountMap.put(createdAC, newAccount); // 맵에 넣어놓기
-                        repository.save(accountMap); // 파일에 저장
-                        sequence++;
-                        JOptionPane.showMessageDialog(this,name+"님의 계좌가 생성되었습니다!","계좌생성 성공!" ,JOptionPane.INFORMATION_MESSAGE);
-                        dispose();}
-                catch(NumberFormatException ex){
-                    JOptionPane.showMessageDialog(this, "입금액을 입력해주세요.", "입력 오류",JOptionPane.ERROR_MESSAGE);
-                }
-                });
-
-                // ===============================윈도우 패널 및 레이아웃 생성===================================
-
-                accountPanel.setLayout(new GridLayout(5,2));
-
-                accountPanel.add(nameLabel);
-                accountPanel.add(namefield);
-                accountPanel.add(pwLabel);
-                accountPanel.add(pwfield);
-                accountPanel.add(birthLabel);
-                accountPanel.add(birthfield);
-                accountPanel.add(balanceLabel);
-                accountPanel.add(balancefield);
-                accountPanel.add(accountLabel);
-                accountPanel.add(fullAcount);
-                this.add(accountPanel, BorderLayout.CENTER);
-
-                buttonPanel= new JPanel();
-                buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
-                buttonPanel.add(confirmBtn);
-                this.add(buttonPanel, BorderLayout.SOUTH);
-
-                this.setFont(font);
-                this.setBounds(300,300,400,400);
-                this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                this.setVisible(true);
-
             }
-            
+        }else{selectedAccount = userAccounts.get(0);}
+
+        JPasswordField pf = new JPasswordField();
+        int okCxl = JOptionPane.showConfirmDialog(this, pf, "계좌 비밀번호 4자리를 입력하세요", JOptionPane.OK_CANCEL_OPTION);
+        if (okCxl == JOptionPane.OK_OPTION) {
+            String inputPw = new String(pf.getPassword());
+            if(selectedAccount.getPassword().equals(inputPw)){
+                new DepositWindow(selectedAccount,accountMap, repository);
+            } else {JOptionPane.showMessageDialog(this, "비밀번호가 일치하지 않습니다.");}
+        }
+    }
+
+    //=============================입금 윈도우 생성 클래스 ============================
+    class DepositWindow extends JFrame {
+
+
+
+        private Account account;
+        private Map<String, Account> accountMap;
+        private AccountCSVRepository repository;
+        private long totalAmount = 0; //계산된 금액 저장용
+        private JTextField amountField;
+
+        public DepositWindow(Account account, Map<String, Account> accountMap, AccountCSVRepository repository) {
+
+           this.account = account;
+           this.accountMap = accountMap;
+           this.repository = repository;
+
+            setTitle("입금 실행 - "+account.getName()); //왜 여기는 super 대신 setTitle?
+            setSize(600, 500);
+            setLayout(new GridLayout(2, 2,40,10));
+
+            //====================좌측상단=========================
+            JPanel leftTopPanel = new JPanel(new BorderLayout());
+            JLabel infoLabel = new JLabel(
+                    "<html><div style='text-align: center;'>" // html 개행 설명 필요 +<br> ??
+                    +"예금주 : "+account.getName()+"<br>"
+                    +"계좌번호 : "+ account.getAccountNumber()+"<br>"
+                    +"현재잔액 : "+ String.format("%,d", account.getBalance())+"원"
+                    +"</div></html>",JLabel.CENTER);
+            infoLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+            infoLabel.setHorizontalAlignment(JLabel.CENTER);
+            leftTopPanel.add(infoLabel,BorderLayout.CENTER);
+            leftTopPanel.setBorder(BorderFactory.createTitledBorder("내 정보"));
+
+            //====================우측상단=========================
+            JPanel rightTopPanel = new JPanel(new BorderLayout());
+            JPanel numPad = new JPanel(new GridLayout(4, 3,5,5)); // 숫자 0~9
+            JPanel unitPad = new JPanel(new GridLayout(2, 1,5,5)); // 만원, 십만원 단위 패널
+
+            for (int i=1; i <=9; i++){
+                JButton btn = new JButton(String.valueOf(i));
+                btn.addActionListener(e -> addNumber(btn.getText()));
+                numPad.add(btn);
+            }
+            JButton zeroBtn = new JButton("0");
+            zeroBtn.addActionListener(e -> addNumber("0"));
+            JButton clearBtn = new JButton("C");
+            clearBtn.addActionListener(e->{totalAmount = 0; amountField.setText("0");});
+            numPad.add(clearBtn); numPad.add(zeroBtn);
+
+            JButton tenThousand = new JButton("+1만");
+            tenThousand.addActionListener(e -> calculateAmount(10000));
+            JButton hundredThousand = new JButton("+10만");
+            hundredThousand.addActionListener(e -> calculateAmount(100000));
+            unitPad.add(tenThousand); unitPad.add(hundredThousand);
+
+            rightTopPanel.add(numPad, BorderLayout.CENTER);
+            rightTopPanel.add(unitPad, BorderLayout.EAST);
+            rightTopPanel.setBorder(BorderFactory.createTitledBorder("금액 입력 도우미")); // BorderFactory.createTitleBorder 공부
+
+            //=================== 왼쪽 하단 : 입금 실행 =========================
+            JPanel leftBottomPanel = new JPanel(new BorderLayout());
+            JButton depositBtn = new JButton("입금하기");
+            depositBtn.addActionListener(e ->
+            {
+                if (totalAmount <=0){JOptionPane.showMessageDialog(this,"입금할 금액을 입력하세요."); return;}
+            account.setBalance(account.getBalance() + (int)totalAmount);
+                repository.save(accountMap);
+                JOptionPane.showMessageDialog(this, String.format("%,d", totalAmount) + "원이 입금되었습니다.");
+           dispose();
+            });
+            depositBtn.setBackground(Color.ORANGE);
+            depositBtn.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+            leftBottomPanel.add(depositBtn, BorderLayout.CENTER);
+
+
+            //=================== 오른쪽 하단 : 입금액 입력창 (현재 금액 노출) =========================
+            JPanel rightBottomPanel = new JPanel(new BorderLayout());
+            amountField = new JTextField("0");
+            amountField.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
+            amountField.setHorizontalAlignment(JTextField.RIGHT);
+            rightBottomPanel.add(new JLabel("최종 입금액 :"), BorderLayout.WEST);
+            rightBottomPanel.add(amountField, BorderLayout.CENTER);
+
+            add(leftTopPanel);
+            add(rightTopPanel);
+            add(leftBottomPanel);
+            add(rightBottomPanel);
+
+            setVisible(true);
+        }
+
+        private void addNumber(String number){
+            String current = amountField.getText();
+            if (current.equals("0")) amountField.setText(number);
+            else amountField.setText(current+number);
+            totalAmount = Long.parseLong(amountField.getText());
+
+        }
+
+        private void calculateAmount(int unit){
+            totalAmount += unit;
+            amountField.setText(String.valueOf(totalAmount));
+
+        }
+
     }
 
     public Bank() {
@@ -310,11 +331,11 @@ class Bank extends JFrame {
 
         buttonPanel.add(Box.createVerticalStrut(80));
         buttonPanel.add(createButton);
-        createButton.addActionListener((e)-> new CreateWindow());
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(listButton);
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(depositButton);
+        depositButton.addActionListener(e -> openDepositWindow());
         buttonPanel.add(Box.createVerticalStrut(10));
         buttonPanel.add(withdrawButton);
 
